@@ -18,12 +18,13 @@ namespace StudentRegAPI.Controllers
             _dbConnection = dbService.ConnectDatabase();
         }
 
-        // GET: api/Students/list?pageNumber=1&pageSize=10
+        // GET: api/Students/list?pageNumber=1&pageSize=10&searchQuery=term
         [Authorize]
         [HttpGet("list")]
         public async Task<IActionResult> Get(
             [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 10)
+            [FromQuery] int pageSize = 10,
+            [FromQuery] string? searchQuery = null)
         {
             if (pageNumber < 1 || pageSize < 1 || pageSize > 100)
             {
@@ -31,27 +32,47 @@ namespace StudentRegAPI.Controllers
                     "Page number must be greater than 0 and page size must be between 1 and 100.");
             }
 
-            const string countQuery = @"
-                SELECT COUNT(*)
-                FROM Students;";
+            var whereClause = string.Empty;
+            object parameters;
 
-            const string query = @"
+            if (!string.IsNullOrWhiteSpace(searchQuery))
+            {
+                whereClause = "WHERE StudetCardID LIKE @SearchQuery OR Name LIKE @SearchQuery OR Father LIKE @SearchQuery OR Mother LIKE @SearchQuery";
+                parameters = new
+                {
+                    SearchQuery = $"%{searchQuery}%",
+                    Offset = (pageNumber - 1) * pageSize,
+                    PageSize = pageSize
+                };
+            }
+            else
+            {
+                parameters = new
+                {
+                    Offset = (pageNumber - 1) * pageSize,
+                    PageSize = pageSize
+                };
+            }
+
+            var countQuery = $@"
+                SELECT COUNT(*)
+                FROM Students
+                {whereClause};";
+
+            var query = $@"
                 SELECT *
                 FROM Students
+                {whereClause}
                 ORDER BY Id
                 OFFSET @Offset ROWS
                 FETCH NEXT @PageSize ROWS ONLY;";
 
             var totalRecords =
-                await _dbConnection.ExecuteScalarAsync<int>(countQuery);
+                await _dbConnection.ExecuteScalarAsync<int>(countQuery, parameters);
 
             var students = await _dbConnection.QueryAsync<Student>(
                 query,
-                new
-                {
-                    Offset = (pageNumber - 1) * pageSize,
-                    PageSize = pageSize
-                });
+                parameters);
 
             return Ok(new
             {
