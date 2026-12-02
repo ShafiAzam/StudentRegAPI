@@ -58,14 +58,15 @@ namespace MCPFunctionApp
                 var listTool = new FunctionDeclaration
                 {
                     Name = "ListStudents",
-                    Description = "Retrieves a paginated list of all students.",
+                    Description = "Retrieves a paginated and searchable list of students.",
                     Parameters = new Schema
                     {
                         Type = Google.GenAI.Types.Type.Object,
                         Properties = new Dictionary<string, Schema>
                         {
                             { "pageNumber", new Schema { Type = Google.GenAI.Types.Type.Integer, Description = "Page number for pagination" } },
-                            { "pageSize", new Schema { Type = Google.GenAI.Types.Type.Integer, Description = "Number of items per page" } }
+                            { "pageSize", new Schema { Type = Google.GenAI.Types.Type.Integer, Description = "Number of items per page" } },
+                            { "searchQuery", new Schema { Type = Google.GenAI.Types.Type.String, Description = "Optional search query to filter students by Card ID, Name, Father, or Mother" } }
                         },
                         Required = new List<string>()
                     }
@@ -201,6 +202,7 @@ namespace MCPFunctionApp
                         {
                             int pageNumber = 1;
                             int pageSize = 10;
+                            string? searchQuery = null;
 
                             if (args.TryGetValue("pageNumber", out var pnObj) && pnObj != null)
                             {
@@ -214,7 +216,12 @@ namespace MCPFunctionApp
                                 else int.TryParse(psObj.ToString(), out pageSize);
                             }
 
-                            toolResult = _studentApi.ListStudents(jwt, pageNumber, pageSize);
+                            if (args.TryGetValue("searchQuery", out var sqObj) && sqObj != null)
+                            {
+                                searchQuery = sqObj.ToString();
+                            }
+
+                            toolResult = _studentApi.ListStudents(jwt, pageNumber, pageSize, searchQuery);
                         }
                         else if (functionCall.Name == "GetStudentById")
                         {

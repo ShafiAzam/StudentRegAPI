@@ -29,12 +29,16 @@ namespace MCPFunctionApp.Services
             else
             {
                 _httpClient.DefaultRequestHeaders.Authorization = null;
-            }
+            }   
         }
 
-        public string ListStudents(string jwt, int pageNumber, int pageSize)
+        public string ListStudents(string jwt, int pageNumber, int pageSize, string? searchQuery = null)
         {
             string url = BaseUrl + $"students/list?pageNumber={pageNumber}&pageSize={pageSize}";
+            if (!string.IsNullOrWhiteSpace(searchQuery))
+            {
+                url += $"&searchQuery={Uri.EscapeDataString(searchQuery)}";
+            }
             SetAuthorizationHeader(jwt);
             var response = _httpClient.GetAsync(url).GetAwaiter().GetResult();
 
